@@ -1,0 +1,92 @@
+name: test
+
+on:
+  push:
+    branches:
+      - "main"
+      - "feature/optimise"
+  pull_request:
+    branches:
+      - main
+      - v4
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    name: Lint
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: nubjs/setup-nub@47e5e7393d50f4e9544ddaf756aa277972afba2d # v0
+        with:
+          nub-version: "0.8.3"
+      - run: nub install --frozen-lockfile
+      - run: nub run format:check
+      - run: nub run lint:check
+      - run: nub run check:comments
+
+  check-circular:
+    runs-on: ubuntu-latest
+    name: Check for circular dependencies
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: nubjs/setup-nub@47e5e7393d50f4e9544ddaf756aa277972afba2d # v0
+        with:
+          nub-version: "0.8.3"
+      - run: nub install --frozen-lockfile
+      - run: nub run check:circular
+
+  test-node:
+    needs: [lint, check-circular]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        node: ["lts/*"]
+        typescript: ["5.5", "6", "latest"]
+        include:
+          - typescript: "6"
+            collect_coverage: true
+    name: Test with TypeScript ${{ matrix.typescript }} on Node ${{ matrix.node }} (${{ matrix.os }})
+    steps:
+      - uses: actions/checkout@v7
+      - run: printf '%s\n' "${{ matrix.node }}" > .nvmrc
+      - uses: nubjs/setup-nub@47e5e7393d50f4e9544ddaf756aa277972afba2d # v0
+        with:
+          nub-version: "0.8.3"
+          node-version: ${{ matrix.node }}
+      - run: nub install --frozen-lockfile
+      # Build with the repo-pinned TypeScript: zshy uses the classic compiler API,
+      # which TypeScript 7 no longer ships. The matrix version applies to the tests.
+      - run: nub run build
+      - run: nub add typescript@${{ matrix.typescript }} -Dw
+      - name: Run tests (with coverage on primary TS 6 leg)
+        run: |
+          if [ "${{ matrix.collect_coverage }}" = "true" ]; then
+            nub exec --node vitest run --coverage --coverage.thresholds.lines=80 --coverage.thresholds.functions=80 --coverage.thresholds.branches=70
+          else
+            nub run test
+          fi
+      # test-resolution.ts shells out to zshy, so it can't run under TypeScript 7.
+      - run: nub run --filter @zod/resolution test:all
+        if: matrix.typescript != 'latest'
+      - run: nub run --filter @zod/integration test:all
+      - name: Publish coverage & runtime summary
+        if: matrix.collect_coverage == 'true' && always()
+        run: |
+          {
+            echo "### CI Coverage & Matrix Summary (TS ${{ matrix.typescript }})"
+            echo "- Workflow Run: \`${{ github.run_number }}\` (Attempt \`${{ github.run_attempt }}\`)"
+            echo "- Ref: \`${{ github.ref_name }}\`"
+            echo "- Thresholds Enforced: Lines >= 80%, Functions >= 80%, Branches >= 70%"
+          } >> "$GITHUB_STEP_SUMMARY"
