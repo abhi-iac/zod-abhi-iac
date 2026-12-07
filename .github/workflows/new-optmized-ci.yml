@@ -72,7 +72,7 @@ jobs:
       - run: nub run build
       - run: nub add typescript@${{ matrix.typescript }} -Dw
       - run: |
-          if[ "${{ matrix.collect_coverage}}" = "true" ]; then
+          if [ "${{ matrix.collect_coverage }}" = "true" ]; then
             nub add @vitest/coverage-v8@4.1.5 -Dw
             nub exec --node vitest run --coverage \
               --coverage.thresolds.lines=80 \
