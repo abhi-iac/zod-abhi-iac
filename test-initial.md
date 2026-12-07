@@ -3,7 +3,7 @@
 ## 1. Repository & Workflow Context
 - **Repository:** 
 - **Starting Branch:** 
-- **Target Workflow:** `.github/workflows/test.yml`
+- **Target Workflow:**
 - **Lockfile / Tooling:** 
 
 ## 2. Baseline Structural Audit
