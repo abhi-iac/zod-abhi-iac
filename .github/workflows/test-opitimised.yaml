@@ -1,4 +1,4 @@
-name: test
+name: Optimized tests
 
 on:
   push:
@@ -73,7 +73,11 @@ jobs:
       - name: Run tests (with coverage on primary TS 6 leg)
         run: |
           if [ "${{ matrix.collect_coverage }}" = "true" ]; then
-            nub exec --node vitest run --coverage --coverage.thresholds.lines=80 --coverage.thresholds.functions=80 --coverage.thresholds.branches=70
+            nub add @vitest/coverage-v8@4.1.5 -Dw
+            nub exec --node vitest run --coverage \
+              --coverage.thresholds.lines=80 \
+              --coverage.thresholds.functions=80 \
+              --coverage.thresholds.branches=70
           else
             nub run test
           fi
