@@ -86,11 +86,11 @@ jobs:
         if: matrix.typescript != 'latest'
       - run: nub run --filter @zod/integration test:all
       - name: Publish coverage & runtime summary
-        if: matrix.collect_coverage == 'true' && always()
+        if: matrix.collect_coverage == true && always()
         run: |
           {
-            echo "### CI Coverage & Matrix Summary (TS ${{ matrix.typescript }})"
-            echo "- Workflow Run: \`${{ github.run_number }}\` (Attempt \`${{ github.run_attempt }}\`)"
-            echo "- Ref: \`${{ github.ref_name }}\`"
-            echo "- Thresholds Enforced: Lines >= 80%, Functions >= 80%, Branches >= 70%"
+            echo "### CI Matrix & Coverage Summary (TS ${{ matrix.typescript }})"
+            echo "- **Run:** \`#${{ github.run_number }}\` (attempt \`${{ github.run_attempt }}\`)"
+            echo "- **Ref:** \`${{ github.ref_name }}\`"
+            echo "- **Coverage:** Enabled on primary TS 6 leg (\`@vitest/coverage-v8@4.1.5\`)"
           } >> "$GITHUB_STEP_SUMMARY"
